@@ -207,13 +207,14 @@ export interface SyncEngine {
 ```bash
 npm run typecheck    # tsc --noEmit，0 errors
 npm run lint         # ESLint 规范检查，0 errors
-npm run test:smoke   # Vitest 核心 Smoke Test 套件（< 5 秒完成）
+npm run test:smoke   # Vitest 核心 Smoke Test 套件（< 5 秒完成；依赖浏览器 Canvas 的用例改由 test:e2e 覆盖）
+npm run test:e2e     # Playwright 浏览器冒烟测试（图片压缩管线、移动端视口）
 npm run build        # Vite 生产构建 + PWA Manifest/SW 生成无报错
 ```
 
 **必选 Smoke Test 用例清单**（随 Roadmap 阶段逐步点亮，最终全绿）：
 1. **Local CRUD Smoke**：在 `fake-indexeddb` 中创建/编辑/软删除餐食记录，验证 `dateKey` / `monthKey` 归类、按 `eatenAt` 倒序查询及热力图计数实时一致性。
-2. **Image Pipeline Smoke**：输入大图样本，断言输出主图长边 `<= 1440px` 且缩略图长边 `<= 320px`，单张限制最多 4 张。
+2. **Image Pipeline Smoke**（Playwright 浏览器内运行，依赖 Canvas）：输入大图样本，断言输出主图长边 `<= 1440px` 且缩略图长边 `<= 320px`，单张限制最多 4 张。
 3. **Offline Outbox & Sync Smoke**：使用 Mock `SyncProvider` 模拟断网（写入留在 `sync_outbox` 且状态为 `pending`）-> 模拟恢复网络执行 `syncNow()` -> 断言图片路径、月份分片 JSON、热力图索引写入正确且状态转为 `synced`；重复执行 `syncNow()` 具备幂等性。
 4. **Restore Smoke**：清空本地 IndexedDB，使用预置数据的 Mock `SyncProvider` 执行 `hydrateFromRemote()`，断言热力图与最近月份记录完整恢复。
 5. **UI Viewport Smoke**（Playwright 移动端 `393x852`）：页面无横向溢出、两个主 Tab 与录入页可正常切换、深色模式样式不崩坏。

@@ -21,7 +21,7 @@
 ## Implementation Phases (V1)
 
 ### Phase 0: Project Skeleton & iOS PWA Shell
-- **Status**: `[ ] Not Started`
+- **Status**: `[x] Done (2026-12-30，真机验收通过：添加到主屏幕、飞行模式冷启动)`
 - **Goal**: 搭好极简工程骨架、Apple 极简风设计 Token（浅/深色）、PWA 离线壳与最小 2 Tab +「+」导航框架，打通 GitHub Pages 自动部署与 Smoke Test 运行环境。
 - **Deliverables**:
   - Vite + React + TypeScript (`strict`) + Tailwind v4 初始化，配置 `vite-plugin-pwa` 与 iOS standalone / safe-area meta。
