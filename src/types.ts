@@ -17,6 +17,8 @@ export interface MealRecord {
 }
 
 export interface CreateMealInput {
+  /** 可选，调用方预先确定的记录 id；省略时自动生成 ULID。 */
+  id?: string;
   eatenAt: Date;
   mealType: MealType;
   note: string;

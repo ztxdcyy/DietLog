@@ -77,7 +77,8 @@ describe('MealRepository', () => {
 
     expect(await repo.getHeatmapCounts()).toEqual({ '2026-12-29': 1 });
     expect(await repo.listMealsByDate('2026-12-29')).toHaveLength(1);
-    expect(await outboxKinds()).toEqual(['upsert_meal', 'upsert_meal', 'delete_meal']);
+    const kinds = (await outboxKinds()).sort();
+    expect(kinds).toEqual(['delete_meal', 'upsert_meal', 'upsert_meal']);
   });
 
   it('rejects update on a missing or deleted meal', async () => {

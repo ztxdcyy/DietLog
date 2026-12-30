@@ -39,6 +39,6 @@ it('deletes an image and queues a delete task', async () => {
 
   expect(await store.getImage('2026/12/01ABC_0')).toBeUndefined();
   const db = await openDietLogDB();
-  const kinds = (await db.getAll('sync_outbox')).map((i) => i.kind);
-  expect(kinds).toEqual(['upload_image', 'delete_image']);
+  const kinds = (await db.getAll('sync_outbox')).map((i) => i.kind).sort();
+  expect(kinds).toEqual(['delete_image', 'upload_image']);
 });

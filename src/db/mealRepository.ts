@@ -42,7 +42,7 @@ export async function createMealRepository(): Promise<MealRepository> {
   async function createMeal(input: CreateMealInput): Promise<MealRecord> {
     const now = nowISO();
     const record: MealRecord = {
-      id: ulid(),
+      id: input.id ?? ulid(),
       eatenAt: toLocalISO(input.eatenAt),
       dateKey: toDateKey(input.eatenAt),
       monthKey: toMonthKey(input.eatenAt),

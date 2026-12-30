@@ -1,10 +1,24 @@
 import { useState } from 'react';
+import { ComposerView } from './composer/ComposerView';
+import { HeatmapView } from './views/HeatmapView';
+import { TimelineView } from './views/TimelineView';
 
 type Tab = 'timeline' | 'heatmap';
+
+interface ComposerState {
+  mealId?: string;
+}
 
 export function App() {
   const [tab, setTab] = useState<Tab>('timeline');
   const [showSettings, setShowSettings] = useState(false);
+  const [composer, setComposer] = useState<ComposerState | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  function closeComposer() {
+    setComposer(null);
+    setRefreshKey((k) => k + 1);
+  }
 
   return (
     <div className="flex h-full flex-col bg-bg text-text">
@@ -24,7 +38,7 @@ export function App() {
       </header>
 
       <main className="min-h-0 flex-1 overflow-y-auto">
-        {tab === 'timeline' ? <TimelinePlaceholder /> : <HeatmapPlaceholder />}
+        {tab === 'timeline' ? <TimelineView onEdit={(id) => setComposer({ mealId: id })} refreshKey={refreshKey} /> : <HeatmapView />}
       </main>
 
       <nav
@@ -44,6 +58,7 @@ export function App() {
           type="button"
           aria-label="新增记录"
           className="mb-2 flex h-14 w-14 items-center justify-center rounded-full bg-accent text-3xl font-light text-white active:opacity-80"
+          onClick={() => setComposer({})}
         >
           +
         </button>
@@ -58,24 +73,9 @@ export function App() {
         </button>
       </nav>
 
+      {composer && <ComposerView mealId={composer.mealId} onClose={closeComposer} />}
+
       {showSettings && <SettingsSheet onClose={() => setShowSettings(false)} />}
-    </div>
-  );
-}
-
-function TimelinePlaceholder() {
-  return <EmptyState text="还没有饮食记录" hint="点击下方 + 记录今天吃了什么" />;
-}
-
-function HeatmapPlaceholder() {
-  return <EmptyState text="打卡热力图" hint="记录几餐之后，这里会亮起来" />;
-}
-
-function EmptyState({ text, hint }: { text: string; hint: string }) {
-  return (
-    <div className="flex h-full flex-col items-center justify-center px-8 text-center">
-      <p className="text-base text-text-secondary">{text}</p>
-      <p className="mt-2 text-sm text-text-tertiary">{hint}</p>
     </div>
   );
 }
