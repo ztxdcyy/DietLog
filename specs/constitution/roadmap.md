@@ -30,7 +30,7 @@
 - **Exit Criteria**: 在 iPhone Safari 可打开预览页并「添加到主屏幕」，断网开启飞行模式仍可冷启动进入主界面；`npm run typecheck && npm run build` 全绿。
 
 ### Phase 1: Local Storage & Image Compression Core
-- **Status**: `[ ] Not Started`
+- **Status**: `[x] Done (2026-12-30，自动化验证通过：Vitest 9 条、图片管线 Playwright 1 条)`
 - **Goal**: 实现完全脱离 UI 的本地数据核心层（IndexedDB Schema、`MealRepository`、`ImageProcessor` 与 `sync_outbox` 入队逻辑）。
 - **Deliverables**:
   - 按 `tech-stack.md` 4.1 建好 `dietlog_db` 四个 Object Store。
