@@ -1,0 +1,94 @@
+# Roadmap (Living Document)
+
+> 本文档定义项目的高层线性实施顺序，将工作拆分为极小、独立可验证的 Feature Phases。每完成一个 Phase 后，需在合并前进行 **Human Review & Replanning**，并更新本文档状态。
+
+## SDD 工作流执行纪律 (Workflow Discipline)
+
+开始每一个 Phase 之前，严格执行以下闭环：
+
+1. **清空上下文**：在新会话（或执行 `/clear`）中启动编码 Agent，仅加载 `specs/constitution/` 三份文档与当前仓库状态。
+2. **建立独立分支**：从 `main` 切出 `feat/<phase-slug>` 分支。
+3. **编写 Feature Spec**：在 `specs/YYYY-MM-DD-<feat-name>/` 下创建 3 份文档：
+   - `requirement.md`（本阶段 scope、关键 decisions、context、明确 out-of-scope）
+   - `plan.md`（编号的细粒度 Task Groups，每步改动小而可控）
+   - `validation.md`（自动化命令 + 人工验收清单，决定何时可合并）
+4. **Human Review Spec & Commit**：人工确认无“AI 加戏”后先提交 Spec。
+5. **实施与验证**：按 Task Groups 逐步编码与跑通 `validation.md`（含 Smoke Tests）。
+6. **Review, Merge & Replan**：人工验收 UI 与行为 -> 更新本 `roadmap.md` 进度 -> 合并回 `main` -> 如发现架构新认知，在独立 `replan/` 分支修订 Constitution 后再进入下一 Phase。
+
+---
+
+## Implementation Phases (V1)
+
+### Phase 0: Project Skeleton & iOS PWA Shell
+- **Status**: `[ ] Not Started`
+- **Goal**: 搭好极简工程骨架、Apple 极简风设计 Token（浅/深色）、PWA 离线壳与最小 2 Tab +「+」导航框架，打通 GitHub Pages 自动部署与 Smoke Test 运行环境。
+- **Deliverables**:
+  - Vite + React + TypeScript (`strict`) + Tailwind v4 初始化，配置 `vite-plugin-pwa` 与 iOS standalone / safe-area meta。
+  - 定义极简导航壳（时间轴 Tab、热力图 Tab、居中「+」按钮、右上角极简设置入口）与空状态占位。
+  - 配置 GitHub Actions 自动部署至 GitHub Pages，配置 Vitest + `fake-indexeddb` + Playwright 基础验证脚本。
+- **Exit Criteria**: 在 iPhone Safari 可打开预览页并「添加到主屏幕」，断网开启飞行模式仍可冷启动进入主界面；`npm run typecheck && npm run build` 全绿。
+
+### Phase 1: Local Storage & Image Compression Core
+- **Status**: `[ ] Not Started`
+- **Goal**: 实现完全脱离 UI 的本地数据核心层（IndexedDB Schema、`MealRepository`、`ImageProcessor` 与 `sync_outbox` 入队逻辑）。
+- **Deliverables**:
+  - 按 `tech-stack.md` 4.1 建好 `dietlog_db` 四个 Object Store。
+  - 实现 `MealRepository`（创建、编辑、软删除、按月/按日查询、本地热力图聚合）。
+  - 实现浏览器端 `ImageProcessor`（EXIF 修正、<= 1440px JPEG 主图压缩、<= 320px 缩略图派生）。
+  - 跑通 Local CRUD Smoke 与 Image Pipeline Smoke 测试。
+- **Exit Criteria**: 纯命令行 `npm run test:smoke` 验证离线增删改查、outbox 入队与图片压缩规格 100% 通过。
+
+### Phase 2: Meal Composer (录入、编辑与删除)
+- **Status**: `[ ] Not Started`
+- **Goal**: 实现核心记录体验——打开即拍/选图、智能默认餐次、填文字、支持补录历史时间与编辑删除。
+- **Deliverables**:
+  - 底部「+」呼出的极简录入 sheet/页面：支持拍照或相册多选（上限 4 张，支持删图）、4 餐次胶囊切换（按时段智能默认）、多行文字输入、用餐日期时间选择器。
+  - 支持从已有记录进入编辑态修改内容或删除（带轻确认防误删）。
+  - 点击保存 < 50ms 落盘本地 IndexedDB 并即时返回主视图。
+- **Exit Criteria**: 在手机端（及 Playwright 移动端视口）离线状态下可顺畅完成拍照/选图 -> 写入 -> 编辑 -> 删除闭环，界面克制无多余输入项。
+
+### Phase 3: Photo-Text Timeline (图文时间轴)
+- **Status**: `[ ] Not Started`
+- **Goal**: 打造高审美、丝滑滚动的个人饮食图文时间轴（应用默认首页）。
+- **Deliverables**:
+  - 按自然日倒序分组的卡片流（日期标题 + 餐次胶囊 + 时间 + 文字 + 1–4 图自适应清爽网格，列表优先加载本地缩略图 `thumbBlob` 保证 120Hz 顺滑）。
+  - 点击照片支持全屏查看单版本清晰主图（`fullBlob`），支持左右切换与手势关闭。
+  - 按月分页/增量加载，并在卡片或顶栏显示极克制的同步状态微标（仅待同步/失败时轻提示）。
+- **Exit Criteria**: 写入数十条带图记录后滑动无明显掉帧，浅色与深色模式下排版留白克制、图片比例自然不畸变。
+
+### Phase 4: Check-in Heatmap (打卡热力图)
+- **Status**: `[ ] Not Started`
+- **Goal**: 实现 GitHub 风格的按日饮食打卡热力图，并打通与当日饮食记录的联动查看。
+- **Deliverables**:
+  - 渲染近数月/全年的按周网格热力图，色阶映射每日记录餐数（0 / 1 / 2 / 3+ 餐），支持左右平滑浏览与月份标识。
+  - 点击任意日期格子，在热力图下方（或切换过滤视图）直接展示该日全部饮食记录卡片，支持点击进入编辑或看大图。
+- **Exit Criteria**: 新增、补录或删除历史日期记录后，热力图对应日期色块实时准确更新；点击任意有数据格子可精准定位当日记录。
+
+### Phase 5: GitHub Private Repo Sync & Outbox Engine
+- **Status**: `[ ] Not Started`
+- **Goal**: 实现极简同步配置页与基于 GitHub REST API 的异步防丢同步引擎。
+- **Deliverables**:
+  - 同步配置页：输入 `owner/repo`、分支名（默认 `main`）、Fine-grained PAT，提供「测试连接」「立即同步」按钮及当前状态（待同步数 / 上次同步时间 / 最近一次错误信息）。
+  - 实现 `GitHubSyncProvider` 与 `SyncEngine.syncNow()`：单飞行锁、图片幂等上传、按月分片 JSON 更新、SHA 冲突（409）LWW 重试、`index/heatmap.json` 自动更新、删除远端孤儿图片。
+  - 挂载自动触发器：保存后（若在线）、`online` 事件、`visibilitychange` 切回前台。
+- **Exit Criteria**: Offline Outbox & Sync Smoke 测试全绿；真机配置私有仓库后，断网记录 -> 联网打开 App -> 自动在 GitHub 私有仓库生成符合契约的 `records/YYYY-MM.json`、`images/YYYY/MM/*.jpg` 与 `index/heatmap.json`。
+
+### Phase 6: New-Device Restore & V1 Polish
+- **Status**: `[ ] Not Started`
+- **Goal**: 打通换新手机“零导出、一键恢复”体验，完成真机弱网/离线/iOS 细节验收并封板 V1。
+- **Deliverables**:
+  - 实现 `hydrateFromRemote()`：新设备填配置后秒拉 `index/heatmap.json` 与最近 2 个有数据的月份；滚动时间轴或点击热力图更早日期时按需拉取历史月份 JSON。
+  - 实现历史图片懒加载与本地回填缓存（拉取 `fullBlob` -> 存本地并派生 `thumbBlob`）。
+  - 真机 iPhone 端到端验收：Safari 添加主屏幕、灵动岛/底部安全区、iOS 键盘弹出遮挡检查、弱网与 GitHub 超时降级体验打磨。
+- **Exit Criteria**: Restore Smoke 与 Playwright 移动端视口测试全绿；在隐身模式/新设备填 Token 可完整恢复热力图、文字与历史图片，满足 `mission.md` 全部成功标准。
+
+---
+
+## Future Backlog (严格延后至 V1 真实使用后 Replanning 再评估)
+
+> 以下想法严禁在 V1 阶段实现，仅作未来 Replanning 备忘：
+
+- **同步链路加速中转**：若国内蜂窝网络直连 `api.github.com` 体验不便，可基于 `SyncProvider` 接口新增极简 Cloudflare Worker 反向代理配置项（不改数据格式）。
+- **静态前端镜像**：若 `github.io` 访问偶发变慢，将同一份静态产物零成本同步部署到 Cloudflare Pages。
+- **原生 SwiftUI 客户端**：若持续记录数月后希望升级为 100% 原生相机与后台同步体验（路线 1A/1B），可直接复用本项目的 GitHub 私有仓库数据结构，零迁移成本切换。
