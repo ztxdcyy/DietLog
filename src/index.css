@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", sans-serif;
+  --color-bg: var(--dl-bg);
+  --color-surface: var(--dl-surface);
+  --color-surface-muted: var(--dl-surface-muted);
+  --color-text: var(--dl-text);
+  --color-text-secondary: var(--dl-text-secondary);
+  --color-text-tertiary: var(--dl-text-tertiary);
+  --color-separator: var(--dl-separator);
+  --color-accent: var(--dl-accent);
+  --color-danger: var(--dl-danger);
+  --radius-card: 16px;
+  --radius-sheet: 20px;
+}
+
+:root {
+  color-scheme: light dark;
+  --dl-bg: #ffffff;
+  --dl-surface: #f2f2f7;
+  --dl-surface-muted: #e5e5ea;
+  --dl-text: #1c1c1e;
+  --dl-text-secondary: #3a3a3c;
+  --dl-text-tertiary: #8e8e93;
+  --dl-separator: rgba(60, 60, 67, 0.29);
+  --dl-accent: #0a84ff;
+  --dl-danger: #ff3b30;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --dl-bg: #000000;
+    --dl-surface: #1c1c1e;
+    --dl-surface-muted: #2c2c2e;
+    --dl-text: #ffffff;
+    --dl-text-secondary: #d1d1d6;
+    --dl-text-tertiary: #8e8e93;
+    --dl-separator: rgba(84, 84, 88, 0.65);
+    --dl-accent: #0a84ff;
+    --dl-danger: #ff453a;
+  }
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background: var(--dl-bg);
+  color: var(--dl-text);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+button {
+  font-family: inherit;
+}
