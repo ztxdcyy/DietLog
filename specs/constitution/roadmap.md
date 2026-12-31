@@ -49,7 +49,7 @@
 - **Exit Criteria**: 在手机端（及 Playwright 移动端视口）离线状态下可顺畅完成拍照/选图 -> 写入 -> 编辑 -> 删除闭环，界面克制无多余输入项。
 
 ### Phase 2.5: Storage Usage in Settings (设置内查看存储占用)
-- **Status**: `[x] Done (2026-12-31，自动化验证通过：Vitest 24 条、Playwright 12 条；待 iPhone 人工验收)`
+- **Status**: `[x] Done (2026-12-31，自动化验证通过：Vitest 24 条、Playwright 12 条；iPhone 人工验收通过)`
 - **Goal**: 在右上角设置面板中展示本地存储占用，让用户了解 PWA 在设备上占用了多少空间、主要被什么占用。
 - **Context**: 用户 2026-12-31 提出，优先级高于 Phase 3。PWA 没有系统级的应用存储页面，需要应用自己提供入口。本项属于 `mission.md` 4 界面中的「同步配置页」的扩展，不新增页面。
 - **Deliverables**:

@@ -25,6 +25,8 @@ test('settings sheet shows storage usage', async ({ page }) => {
   await expect(page.getByTestId('storage-images')).toContainText('0 B');
   await expect(page.getByTestId('storage-images')).toContainText('0 张');
   await expect(page.getByTestId('storage-records')).toContainText('0 条');
+  await expect(page.getByRole('dialog')).toContainText('其他');
+  await expect(page.getByRole('dialog')).not.toContainText('同步队列');
 });
 
 test('storage usage updates after adding a meal', async ({ page }) => {

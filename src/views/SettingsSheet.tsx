@@ -54,7 +54,7 @@ export function SettingsSheet({ onClose }: SettingsSheetProps) {
                   </span>
                 </li>
                 <li className="flex items-center justify-between">
-                  <span className="text-text-secondary">记录与同步队列</span>
+                  <span className="text-text-secondary">其他</span>
                   <span className="tabular-nums text-text" data-testid="storage-records">
                     {formatBytes(data.usage.meals.bytes + data.usage.outbox.bytes + data.usage.meta.bytes)}
                     <span className="ml-2 text-xs text-text-tertiary">{data.usage.meals.count} 条</span>
