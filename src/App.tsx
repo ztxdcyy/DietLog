@@ -50,7 +50,7 @@ export function App() {
           type="button"
           aria-label="时间轴"
           aria-current={tab === 'timeline' ? 'page' : undefined}
-          className={`flex flex-1 flex-col items-center py-3 text-xs ${tab === 'timeline' ? 'text-accent' : 'text-text-tertiary'}`}
+          className={`flex flex-1 flex-col items-center py-3 text-sm font-medium ${tab === 'timeline' ? 'text-accent' : 'text-text-tertiary'}`}
           onClick={() => setTab('timeline')}
         >
           时间轴
@@ -67,7 +67,7 @@ export function App() {
           type="button"
           aria-label="热力图"
           aria-current={tab === 'heatmap' ? 'page' : undefined}
-          className={`flex flex-1 flex-col items-center py-3 text-xs ${tab === 'heatmap' ? 'text-accent' : 'text-text-tertiary'}`}
+          className={`flex flex-1 flex-col items-center py-3 text-sm font-medium ${tab === 'heatmap' ? 'text-accent' : 'text-text-tertiary'}`}
           onClick={() => setTab('heatmap')}
         >
           热力图
