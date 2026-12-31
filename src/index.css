@@ -63,3 +63,20 @@ body {
 button {
   font-family: inherit;
 }
+
+/* 底部导航：所有尺寸由导航高度按黄金比例（φ ≈ 1.618）推导。 */
+.nav-bar {
+  --nav-height: 56px;
+  --phi: 1.618;
+  height: calc(var(--nav-height) + env(safe-area-inset-bottom));
+}
+
+.nav-plus {
+  --plus-size: calc(var(--nav-height) / var(--phi)); /* ≈ 34.6px */
+  width: var(--plus-size);
+  height: var(--plus-size);
+  top: calc(var(--nav-height) * (1 - 1 / var(--phi)) / 2 - 1px); /* 垂直居中，向上补偿 + 字形基线偏移 */
+  transform: translateX(-50%);
+  font-size: calc(var(--plus-size) / var(--phi)); /* ≈ 21.4px */
+  line-height: 1;
+}

@@ -43,14 +43,14 @@ export function App() {
       </main>
 
       <nav
-        className="flex shrink-0 items-end justify-around border-t border-separator bg-bg px-2"
+        className="nav-bar relative flex shrink-0 items-stretch border-t border-separator bg-bg"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
         <button
           type="button"
           aria-label="时间轴"
           aria-current={tab === 'timeline' ? 'page' : undefined}
-          className={`flex flex-1 flex-col items-center py-3 text-sm font-medium ${tab === 'timeline' ? 'text-accent' : 'text-text-tertiary'}`}
+          className={`flex flex-1 items-center justify-center text-sm font-medium ${tab === 'timeline' ? 'text-accent' : 'text-text-tertiary'}`}
           onClick={() => setTab('timeline')}
         >
           时间轴
@@ -58,7 +58,7 @@ export function App() {
         <button
           type="button"
           aria-label="新增记录"
-          className="mb-2 flex h-14 w-14 items-center justify-center rounded-full bg-accent text-3xl font-light text-white active:opacity-80"
+          className="nav-plus absolute left-1/2 flex items-center justify-center rounded-full bg-accent text-white active:opacity-80"
           onClick={() => setComposer({})}
         >
           +
@@ -67,7 +67,7 @@ export function App() {
           type="button"
           aria-label="热力图"
           aria-current={tab === 'heatmap' ? 'page' : undefined}
-          className={`flex flex-1 flex-col items-center py-3 text-sm font-medium ${tab === 'heatmap' ? 'text-accent' : 'text-text-tertiary'}`}
+          className={`flex flex-1 items-center justify-center text-sm font-medium ${tab === 'heatmap' ? 'text-accent' : 'text-text-tertiary'}`}
           onClick={() => setTab('heatmap')}
         >
           热力图
