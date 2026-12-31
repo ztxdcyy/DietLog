@@ -48,6 +48,16 @@
   - 点击保存 < 50ms 落盘本地 IndexedDB 并即时返回主视图。
 - **Exit Criteria**: 在手机端（及 Playwright 移动端视口）离线状态下可顺畅完成拍照/选图 -> 写入 -> 编辑 -> 删除闭环，界面克制无多余输入项。
 
+### Phase 2.5: Storage Usage in Settings (设置内查看存储占用)
+- **Status**: `[ ] Not Started`
+- **Goal**: 在右上角设置面板中展示本地存储占用，让用户了解 PWA 在设备上占用了多少空间、主要被什么占用。
+- **Context**: 用户 2026-12-31 提出，优先级高于 Phase 3。PWA 没有系统级的应用存储页面，需要应用自己提供入口。本项属于 `mission.md` 4 界面中的「同步配置页」的扩展，不新增页面。
+- **Deliverables**:
+  - `getStorageUsage()`：统计 IndexedDB 各 Object Store 的记录数与字节数（图片 Blob 单独计入）。
+  - 设置面板展示：总占用、图片占用、记录与队列占用，以及浏览器提供的存储配额（若可用）。
+  - 仅展示，不提供清理或删除操作。
+- **Exit Criteria**: 设置面板可看到总占用与图片占用，数字随新增/删除记录正确变化；自动化验证全绿。
+
 ### Phase 3: Photo-Text Timeline (图文时间轴)
 - **Status**: `[ ] Not Started`
 - **Goal**: 打造高审美、丝滑滚动的个人饮食图文时间轴（应用默认首页）。
