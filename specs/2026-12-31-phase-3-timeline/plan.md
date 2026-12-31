@@ -15,12 +15,13 @@
 - 缩略图通过 `ImageStore.getImage(key).thumbBlob` 获取；本地缺失时显示 `bg-surface-muted` 占位块。
 - 验证：Playwright 验证 1 张、2 张、4 张三种排布的网格结构。
 
-## TG3: 全屏大图查看
+## TG3: 底部大图面板
 
-- `src/views/ImageViewer.tsx`：黑底全屏覆盖层，展示 `fullBlob`。接收 `imageKeys` 与初始索引，支持左右滑动切换、单击关闭、下拉关闭。
-- 手势使用 Pointer Events 实现，不引入第三方手势库。
+- `src/views/ImageViewer.tsx`：底部面板，与设置面板同形态，展示 `fullBlob`。接收 `imageKeys` 与初始索引，多图时底部显示缩略图切换条。
+- 左右滑动使用 Pointer Events 实现，滑动时相邻图片跟随手指联动，松手后以 220ms 动画归位；不引入第三方手势库。
+- 关闭只通过右上角按钮或点击面板外区域；单击图片不触发任何操作。
 - `src/App.tsx`：点击时间轴中的照片时打开 `ImageViewer`。
-- 验证：Playwright 验证打开、切换、关闭三种交互。
+- 验证：Playwright 验证打开、缩略图切换、两种关闭方式。
 
 ## TG4: 编辑入口与同步状态微标
 

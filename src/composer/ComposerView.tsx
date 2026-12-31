@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createMealRepository } from '../db/mealRepository';
 import { MEAL_TYPES, MEAL_TYPE_LABELS, MAX_IMAGES_PER_MEAL, type MealType } from '../types';
 import { defaultMealType } from './defaultMealType';
-import { saveMeal, type PendingImage } from './saveMeal';
+import { saveMeal } from './saveMeal';
 import { useExistingImages } from './useExistingImages';
 import { usePendingImages } from './usePendingImages';
 
@@ -219,5 +219,3 @@ export function ComposerView({ mealId, onClose }: ComposerProps) {
     </div>
   );
 }
-
-export type { PendingImage };

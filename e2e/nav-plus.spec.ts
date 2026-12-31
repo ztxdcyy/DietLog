@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test';
 
-const PHI = 1.618;
+/** 加号字号与按钮尺寸的历史比例，用于防止样式被意外改动。 */
+const PLUS_FONT_RATIO = 1 / 1.618;
 
-test('plus button straddles the nav divider and is larger than before', async ({ page }) => {
+test('plus button straddles the nav divider', async ({ page }) => {
   await page.goto('/');
 
   const g = await page.evaluate(() => {
@@ -27,8 +28,8 @@ test('plus button straddles the nav divider and is larger than before', async ({
   const center = (g.plusTop + g.plusBottom) / 2;
   expect(Math.abs(center - g.navTop)).toBeLessThan(1.5);
 
-  // 字号仍按黄金比例派生
-  expect(g.plusFontSize / g.plusSize).toBeCloseTo(1 / PHI, 2);
+  // 字号与按钮尺寸的比例保持稳定
+  expect(g.plusFontSize / g.plusSize).toBeCloseTo(PLUS_FONT_RATIO, 2);
 });
 
 test('plus button is horizontally centered', async ({ page }) => {
