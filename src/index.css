@@ -84,3 +84,7 @@ button {
   /* 柔和投影增强浮起感，不抢眼 */
   filter: drop-shadow(0 2px 6px rgb(0 0 0 / 0.18));
 }
+.tab-label {
+  font-size: 16.8px; /* 14px 基准调大 20% */
+  line-height: 1;
+}
