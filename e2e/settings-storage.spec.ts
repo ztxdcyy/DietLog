@@ -27,6 +27,8 @@ test('settings sheet shows storage usage', async ({ page }) => {
   await expect(page.getByTestId('storage-records')).toContainText('0 条');
   await expect(page.getByRole('dialog')).toContainText('其他');
   await expect(page.getByRole('dialog')).not.toContainText('同步队列');
+  await expect(page.getByRole('dialog')).not.toContainText('浏览器存储配额');
+  await expect(page.getByRole('progressbar')).toHaveCount(0);
 });
 
 test('storage usage updates after adding a meal', async ({ page }) => {

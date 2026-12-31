@@ -10,9 +10,6 @@ export function SettingsSheet({ onClose }: SettingsSheetProps) {
   const [refreshKey, setRefreshKey] = useState(0);
   const data = useStorageUsage(refreshKey);
 
-  const quotaPercent =
-    data?.estimate && data.estimate.quota > 0 ? Math.min(100, (data.estimate.usage / data.estimate.quota) * 100) : null;
-
   return (
     <div className="fixed inset-0 z-50 flex items-end bg-overlay" onClick={onClose}>
       <div
@@ -42,45 +39,25 @@ export function SettingsSheet({ onClose }: SettingsSheetProps) {
           ) : (
             <>
               <p className="mt-2 text-3xl font-semibold tabular-nums" data-testid="storage-total">
-                {formatBytes(data.usage.total.bytes)}
+                {formatBytes(data.total.bytes)}
               </p>
 
               <ul className="mt-4 space-y-2 text-sm">
                 <li className="flex items-center justify-between">
                   <span className="text-text-secondary">图片</span>
                   <span className="tabular-nums text-text" data-testid="storage-images">
-                    {formatBytes(data.usage.images.bytes)}
-                    <span className="ml-2 text-xs text-text-tertiary">{data.usage.images.count} 张</span>
+                    {formatBytes(data.images.bytes)}
+                    <span className="ml-2 text-xs text-text-tertiary">{data.images.count} 张</span>
                   </span>
                 </li>
                 <li className="flex items-center justify-between">
                   <span className="text-text-secondary">其他</span>
                   <span className="tabular-nums text-text" data-testid="storage-records">
-                    {formatBytes(data.usage.meals.bytes + data.usage.outbox.bytes + data.usage.meta.bytes)}
-                    <span className="ml-2 text-xs text-text-tertiary">{data.usage.meals.count} 条</span>
+                    {formatBytes(data.meals.bytes + data.outbox.bytes + data.meta.bytes)}
+                    <span className="ml-2 text-xs text-text-tertiary">{data.meals.count} 条</span>
                   </span>
                 </li>
               </ul>
-
-              {data.estimate && quotaPercent !== null && (
-                <div className="mt-5" data-testid="storage-quota">
-                  <div className="flex items-center justify-between text-xs text-text-tertiary">
-                    <span>浏览器存储配额</span>
-                    <span className="tabular-nums">
-                      {formatBytes(data.estimate.usage)} / {formatBytes(data.estimate.quota)}
-                    </span>
-                  </div>
-                  <div
-                    role="progressbar"
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={Math.round(quotaPercent)}
-                    className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-muted"
-                  >
-                    <div className="h-full rounded-full bg-accent" style={{ width: `${quotaPercent}%` }} />
-                  </div>
-                </div>
-              )}
             </>
           )}
         </section>

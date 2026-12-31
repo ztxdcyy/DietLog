@@ -8,18 +8,13 @@
 - `src/storage/formatBytes.ts`：字节数格式化为带单位的字符串。
 - 验证：Vitest 使用 `fake-indexeddb` 写入已知大小的 Blob 与记录，断言统计值与预期一致。
 
-## TG2: 配额查询
+## TG2: 设置面板展示
 
-- `src/storage/getStorageEstimate.ts`：封装 `navigator.storage.estimate()`，不支持时返回 `null`。
-- 验证：Vitest 对「不支持」与「支持」两种情况分别断言。
-
-## TG3: 设置面板展示
-
-- `src/views/SettingsSheet.tsx`：从 `App.tsx` 中抽出独立组件，新增「存储占用」区块，展示总占用、图片占用、记录与队列占用、配额进度条与刷新按钮。
+- `src/views/SettingsSheet.tsx`：从 `App.tsx` 中抽出独立组件，新增「存储占用」区块，展示总占用、图片占用、其他占用与刷新按钮。
 - 打开面板时自动统计一次。
 - 验证：Playwright 打开设置，断言总占用与图片占用文字可见，点击刷新后有反馈。
 
-## TG4: 验证
+## TG3: 验证
 
 - `tests/storage-usage.test.ts`、`tests/format-bytes.test.ts`。
 - `e2e/settings-storage.spec.ts`。
