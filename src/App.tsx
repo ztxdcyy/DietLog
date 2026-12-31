@@ -43,7 +43,7 @@ export function App() {
       </main>
 
       <nav
-        className="nav-bar relative flex shrink-0 items-stretch border-t border-separator bg-bg"
+        className="nav-bar relative z-10 flex shrink-0 items-stretch border-t border-separator bg-bg"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
         <button
