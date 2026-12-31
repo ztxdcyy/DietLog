@@ -98,6 +98,7 @@
 ## Constitution Revisions (Constitution 修订记录)
 
 - **2026-12-31 视觉风格 Replan**（分支 `replan/claude-warm-palette`）：视觉气质从「贴近苹果原生备忘录」改为「贴近 Claude 页面的暖黄色、克制风格」。`tech-stack.md` 新增「配色 Token」一节，锁定 9 个 `--dl-*` 变量的浅色与深色色值，并规定强调色不得用作正文文字、深色模式不使用纯黑。起因是用户在 Phase 3 真机验收时提出整体改为暖黄色。
+- **2027-01-01 热力图色阶**（分支 `feat/phase-4-heatmap`）：`tech-stack.md`「配色 Token」的约束中补充「热力图色阶使用强调色的深浅」，新增 `--dl-heat-1` 到 `--dl-heat-3` 三档，由陶土橘派生。起因是 Phase 4 规划时用户确认色阶采用陶土橘深浅。
 
 ---
 
