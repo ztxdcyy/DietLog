@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createMealRepository } from '../db/mealRepository';
-import { MEAL_TYPES, MEAL_TYPE_LABELS, MAX_IMAGES_PER_MEAL, type MealRecord, type MealType } from '../types';
+import { MEAL_TYPES, MEAL_TYPE_LABELS, MAX_IMAGES_PER_MEAL, type MealType } from '../types';
 import { defaultMealType } from './defaultMealType';
 import { saveMeal, type PendingImage } from './saveMeal';
+import { useExistingImages } from './useExistingImages';
 import { usePendingImages } from './usePendingImages';
 
 export interface ComposerProps {
@@ -23,15 +24,16 @@ function fromDatetimeLocalValue(value: string): Date {
 
 export function ComposerView({ mealId, onClose }: ComposerProps) {
   const editing = mealId !== undefined;
-  const [existing, setExisting] = useState<MealRecord | null>(null);
   const [mealType, setMealType] = useState<MealType>(() => defaultMealType());
   const [note, setNote] = useState('');
   const [eatenAt, setEatenAt] = useState(() => toDatetimeLocalValue(new Date()));
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  /** 编辑态下仍然保留的已有图片键；用户在编辑页删除已有图片时从这里移除。 */
+  const [keptKeys, setKeptKeys] = useState<string[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const keptKeys = useMemo(() => existing?.imageKeys ?? [], [existing]);
+  const existingImages = useExistingImages(keptKeys);
   const pending = usePendingImages(keptKeys.length);
 
   useEffect(() => {
@@ -41,15 +43,17 @@ export function ComposerView({ mealId, onClose }: ComposerProps) {
       const db = await import('../db/schema');
       const record = await (await db.openDietLogDB()).get('meals', mealId);
       if (cancelled || !record) return;
-      setExisting(record);
       setMealType(record.mealType);
       setNote(record.note);
       setEatenAt(toDatetimeLocalValue(new Date(record.eatenAt)));
+      setKeptKeys(record.imageKeys);
     })();
     return () => {
       cancelled = true;
     };
   }, [mealId]);
+
+  const totalImages = keptKeys.length + pending.images.length;
 
   async function handleSave() {
     setSaving(true);
@@ -81,6 +85,10 @@ export function ComposerView({ mealId, onClose }: ComposerProps) {
       setError('删除失败，请重试');
       setSaving(false);
     }
+  }
+
+  function removeExistingImage(imageKey: string) {
+    setKeptKeys((prev) => prev.filter((k) => k !== imageKey));
   }
 
   return (
@@ -139,13 +147,21 @@ export function ComposerView({ mealId, onClose }: ComposerProps) {
 
         <div className="mt-6 flex items-center justify-between">
           <span className="text-sm text-text-tertiary">图片</span>
-          <span className="text-xs text-text-tertiary">
-            {keptKeys.length + pending.images.length}/{MAX_IMAGES_PER_MEAL}
-          </span>
+          <span className="text-xs text-text-tertiary">{totalImages}/{MAX_IMAGES_PER_MEAL}</span>
         </div>
         <div className="mt-2 grid grid-cols-4 gap-2">
-          {keptKeys.map((key) => (
-            <div key={key} className="aspect-square rounded-[12px] bg-surface-muted" />
+          {existingImages.map((img) => (
+            <div key={img.imageKey} className="relative aspect-square overflow-hidden rounded-[12px] bg-surface-muted">
+              <img src={img.thumbUrl} alt="" className="h-full w-full object-cover" />
+              <button
+                type="button"
+                aria-label="删除已有图片"
+                className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-sm text-white"
+                onClick={() => removeExistingImage(img.imageKey)}
+              >
+                ×
+              </button>
+            </div>
           ))}
           {pending.images.map((img, i) => (
             <div key={i} className="relative aspect-square overflow-hidden rounded-[12px] bg-surface-muted">
