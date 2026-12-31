@@ -59,7 +59,7 @@
 - **Exit Criteria**: 设置面板可看到总占用与图片占用，数字随新增/删除记录正确变化；自动化验证全绿。
 
 ### Phase 3: Photo-Text Timeline (图文时间轴)
-- **Status**: `[x] Done (2026-12-31，自动化验证通过：Vitest 26 条、Playwright 19 条；待 iPhone 人工验收)`
+- **Status**: `[x] Done (2026-12-31，自动化验证通过：Vitest 26 条、Playwright 20 条。真机验收：图片排布与主图画质通过；大图查看按反馈改为底部面板加缩略图切换，待复验；按月加载待记录积累后验证)`
 - **Goal**: 打造高审美、丝滑滚动的个人饮食图文时间轴（应用默认首页）。
 - **Deliverables**:
   - 按自然日倒序分组的卡片流（日期标题 + 餐次胶囊 + 时间 + 文字 + 1–4 图自适应清爽网格，列表优先加载本地缩略图 `thumbBlob` 保证 120Hz 顺滑）。
@@ -92,6 +92,12 @@
   - 实现历史图片懒加载与本地回填缓存（拉取 `fullBlob` -> 存本地并派生 `thumbBlob`）。
   - 真机 iPhone 端到端验收：Safari 添加主屏幕、灵动岛/底部安全区、iOS 键盘弹出遮挡检查、弱网与 GitHub 超时降级体验打磨。
 - **Exit Criteria**: Restore Smoke 与 Playwright 移动端视口测试全绿；在隐身模式/新设备填 Token 可完整恢复热力图、文字与历史图片，满足 `mission.md` 全部成功标准。
+
+---
+
+## Constitution Revisions (Constitution 修订记录)
+
+- **2026-12-31 视觉风格 Replan**（分支 `replan/claude-warm-palette`）：视觉气质从「贴近苹果原生备忘录」改为「贴近 Claude 页面的暖黄色、克制风格」。`tech-stack.md` 新增「配色 Token」一节，锁定 9 个 `--dl-*` 变量的浅色与深色色值，并规定强调色不得用作正文文字、深色模式不使用纯黑。起因是用户在 Phase 3 真机验收时提出整体改为暖黄色。
 
 ---
 

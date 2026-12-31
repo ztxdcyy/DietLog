@@ -43,7 +43,7 @@ test('dark mode keeps text readable', async ({ browser }) => {
     return { bodyBg: body.backgroundColor, text: heading.color };
   });
 
-  expect(colors.bodyBg).toBe('rgb(0, 0, 0)');
-  expect(colors.text).toBe('rgb(255, 255, 255)');
+  expect(colors.bodyBg).toBe('rgb(38, 38, 36)');
+  expect(colors.text).toBe('rgb(245, 243, 239)');
   await context.close();
 });

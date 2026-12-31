@@ -145,7 +145,7 @@ test('loads earlier months when scrolling to the bottom', async ({ page }) => {
   await expect(page.getByText('上月记录')).toBeVisible();
 });
 
-test('opens full-screen viewer on thumbnail click and closes on tap', async ({ page }) => {
+test('opens viewer panel on thumbnail click and closes via close button or backdrop', async ({ page }) => {
   await page.goto('/');
   await clearLocalData(page);
   await seedMeals(page, [{ id: 'VIEW', eatenAt: new Date(), mealType: 'lunch', note: '看大图', imageCount: 1 }]);
@@ -154,10 +154,35 @@ test('opens full-screen viewer on thumbnail click and closes on tap', async ({ p
   await page.getByRole('button', { name: '查看大图' }).first().click();
   const viewer = page.getByRole('dialog', { name: '查看大图' });
   await expect(viewer).toBeVisible();
-  await expect(viewer.locator('img')).toBeVisible();
+  await expect(viewer.locator('img').first()).toBeVisible();
 
-  await viewer.click();
+  // 单击图片本身不应关闭面板
+  await viewer.locator('img').first().click();
+  await expect(viewer).toBeVisible();
+
+  await page.getByRole('button', { name: '关闭' }).click();
   await expect(viewer).toHaveCount(0);
+
+  await page.getByRole('button', { name: '查看大图' }).first().click();
+  await page.mouse.click(20, 60);
+  await expect(viewer).toHaveCount(0);
+});
+
+test('viewer switches images via thumbnail strip', async ({ page }) => {
+  await page.goto('/');
+  await clearLocalData(page);
+  await seedMeals(page, [{ id: 'SWITCH', eatenAt: new Date(), mealType: 'lunch', note: '多图', imageCount: 3 }]);
+  await page.reload();
+
+  await page.getByRole('button', { name: '查看大图' }).nth(1).click();
+  const viewer = page.getByRole('dialog', { name: '查看大图' });
+  const tabs = viewer.getByRole('tab');
+  await expect(tabs).toHaveCount(3);
+  await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true');
+
+  await tabs.nth(2).click();
+  await expect(tabs.nth(2)).toHaveAttribute('aria-selected', 'true');
+  await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'false');
 });
 
 test('clicking note opens editor while clicking image opens viewer', async ({ page }) => {

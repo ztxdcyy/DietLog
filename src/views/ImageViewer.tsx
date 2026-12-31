@@ -10,94 +10,175 @@ export interface ImageViewerProps {
   onClose: () => void;
 }
 
-/** 水平滑动超过该距离视为切换图片。 */
-const SWIPE_THRESHOLD = 48;
-/** 垂直下拉超过该距离视为关闭。 */
-const DISMISS_THRESHOLD = 80;
+  /** 手指移动超过该距离才认定为滑动，在此之前抬起视为点击。 */
+  const TAP_SLOP = 10;
+  /** 单张图片滑动超过自身宽度的该比例时切换，否则回弹。 */
+  const SWIPE_RATIO = 0.25;
+  /** 切换动画时长（毫秒）。 */
+  const TRANSITION_MS = 220;
 
-interface DragState {
+interface Point {
   x: number;
   y: number;
 }
 
 export function ImageViewer({ imageKeys, initialIndex, onClose }: ImageViewerProps) {
   const [index, setIndex] = useState(initialIndex);
-  const [fullBlob, setFullBlob] = useState<Blob | null>(null);
-  const url = useObjectUrl(fullBlob);
-  const [drag, setDrag] = useState<DragState | null>(null);
-  const startRef = useRef<{ x: number; y: number } | null>(null);
-  const dragRef = useRef<DragState | null>(null);
+  const [blobs, setBlobs] = useState<(Blob | null)[]>(() => imageKeys.map(() => null));
+  const [drag, setDrag] = useState<Point | null>(null);
+  const [animating, setAnimating] = useState(false);
+  const startRef = useRef<Point | null>(null);
+  const dragRef = useRef<Point | null>(null);
+  const movedRef = useRef(false);
 
+  /** 一次读取全部图片，切换时无需等待数据库。 */
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const key = imageKeys[index];
-      if (!key) return;
       const store = await createImageStore();
-      const record = await store.getImage(key);
-      if (!cancelled) setFullBlob(record?.fullBlob ?? null);
+      const records = await Promise.all(imageKeys.map((key) => store.getImage(key)));
+      if (!cancelled) setBlobs(records.map((r) => r?.fullBlob ?? null));
     })();
     return () => {
       cancelled = true;
     };
-  }, [imageKeys, index]);
+  }, [imageKeys]);
 
   function resetDrag() {
     startRef.current = null;
     dragRef.current = null;
+    movedRef.current = false;
     setDrag(null);
   }
 
   function handlePointerDown(e: React.PointerEvent<HTMLDivElement>) {
+    if (animating) return;
     startRef.current = { x: e.clientX, y: e.clientY };
+    movedRef.current = false;
   }
 
   function handlePointerMove(e: React.PointerEvent<HTMLDivElement>) {
     const start = startRef.current;
     if (!start) return;
     const next = { x: e.clientX - start.x, y: e.clientY - start.y };
+    if (!movedRef.current && Math.hypot(next.x, next.y) < TAP_SLOP) return;
+    movedRef.current = true;
     dragRef.current = next;
     setDrag(next);
   }
 
   function handlePointerUp() {
     const d = dragRef.current;
+    const moved = movedRef.current;
     resetDrag();
-    if (!d) return;
-    const horizontal = Math.abs(d.x);
-    if (horizontal > SWIPE_THRESHOLD && horizontal > Math.abs(d.y)) {
-      if (d.x < 0 && index < imageKeys.length - 1) {
-        setIndex(index + 1);
-      } else if (d.x > 0 && index > 0) {
-        setIndex(index - 1);
-      }
-    } else if (d.y > DISMISS_THRESHOLD) {
-      onClose();
+    if (!moved || !d) return;
+    const width = window.innerWidth;
+    // 只有横向为主的滑动才切换，纵向滑动忽略，不触发关闭
+    if (Math.abs(d.x) > Math.abs(d.y) && Math.abs(d.x) > width * SWIPE_RATIO) {
+      if (d.x < 0 && index < imageKeys.length - 1) setIndex(index + 1);
+      else if (d.x > 0 && index > 0) setIndex(index - 1);
     }
+    setAnimating(true);
+  }
+
+  /** 动画结束后复位，期间忽略新的手势，避免动画中途被打断。 */
+  useEffect(() => {
+    if (!animating) return;
+    const timer = window.setTimeout(() => setAnimating(false), TRANSITION_MS);
+    return () => window.clearTimeout(timer);
+  }, [animating]);
+
+  function select(i: number) {
+    if (i === index || animating) return;
+    setIndex(i);
+    setAnimating(true);
   }
 
   return (
+    <div role="dialog" aria-label="查看大图" className="fixed inset-0 z-50 flex flex-col justify-end bg-overlay">
+      <div className="flex flex-1 items-start justify-end px-4 pt-4" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 16px)' }} onClick={onClose}>
+        <button type="button" aria-label="关闭" className="flex h-9 w-9 items-center justify-center rounded-full bg-surface text-lg text-text">
+          ×
+        </button>
+      </div>
+
+      <div
+        className="w-full rounded-t-[20px] bg-surface pb-4"
+        style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 16px)' }}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={resetDrag}
+      >
+        <div className="relative w-full overflow-hidden" style={{ height: 'min(62vh, 100vw * 4 / 3)' }}>
+          {blobs.map((blob, i) => (
+            <ViewerImage
+              key={imageKeys[i]}
+              blob={blob}
+              offset={(i - index) * 100 + (drag ? (drag.x / window.innerWidth) * 100 : 0)}
+              animate={animating && !drag}
+            />
+          ))}
+        </div>
+
+        {imageKeys.length > 1 && (
+          <div className="mt-4 flex justify-center gap-2" role="tablist" aria-label="切换图片">
+            {blobs.map((blob, i) => (
+              <ThumbButton key={imageKeys[i]} blob={blob} active={i === index} disabled={animating} onSelect={() => select(i)} />
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+interface ViewerImageProps {
+  blob: Blob | null;
+  /** 相对当前图片的横向偏移，单位为面板宽度的百分比。 */
+  offset: number;
+  animate: boolean;
+}
+
+function ViewerImage({ blob, offset, animate }: ViewerImageProps) {
+  const url = useObjectUrl(blob);
+  return (
     <div
-      role="dialog"
-      aria-label="查看大图"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black"
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={resetDrag}
-      onClick={onClose}
+      className="absolute inset-0 flex items-center justify-center"
+      style={{
+        transform: `translateX(${offset}%)`,
+        transition: animate ? `transform ${TRANSITION_MS}ms ease-out` : 'none',
+      }}
     >
       {url ? (
-        <img
-          src={url}
-          alt=""
-          draggable={false}
-          className="max-h-full max-w-full object-contain"
-          style={drag ? { transform: `translate(${drag.x}px, ${drag.y}px)` } : undefined}
-        />
+        <img src={url} alt="" draggable={false} className="max-h-full max-w-full object-contain" />
       ) : (
-        <p className="text-sm text-white/70">图片不可用</p>
+        <p className="text-sm text-text-tertiary">图片不可用</p>
       )}
     </div>
+  );
+}
+
+interface ThumbButtonProps {
+  blob: Blob | null;
+  active: boolean;
+  disabled: boolean;
+  onSelect: () => void;
+}
+
+function ThumbButton({ blob, active, disabled, onSelect }: ThumbButtonProps) {
+  const url = useObjectUrl(blob);
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={active}
+      aria-label={`第 ${active ? '当前' : ''}图片`}
+      disabled={disabled}
+      className={`h-12 w-12 overflow-hidden rounded-[8px] bg-surface-muted ${active ? 'ring-2 ring-accent' : 'opacity-60'}`}
+      onClick={onSelect}
+    >
+      {url && <img src={url} alt="" className="h-full w-full object-cover" />}
+    </button>
   );
 }

@@ -16,13 +16,36 @@
 | 维度 | 选定方案 | 约束说明 |
 | :--- | :--- | :--- |
 | **语言与构建** | TypeScript (`strict: true`) + React 19 + Vite | 禁止使用 `any` 绕过核心数据契约检查 |
-| **样式方案** | Tailwind CSS v4 + CSS Custom Properties | 严禁引入 AntD / MUI / Chakra 等重型 UI 库；视觉 Token 贴近 iOS 浅/深色规范 |
+| **样式方案** | Tailwind CSS v4 + CSS Custom Properties | 严禁引入 AntD / MUI / Chakra 等重型 UI 库；视觉 Token 遵循「配色 Token」一节的 Claude 暖黄色规范 |
 | **PWA 与离线壳** | `vite-plugin-pwa` (Workbox Precaching) | 必须预缓存全部静态资源以支持离线冷启动；配置 `display: "standalone"` 及 iOS Safe Area 适配 |
 | **本地存储** | IndexedDB (轻量封装 `idb`) | 存结构化记录、压缩图片 Blob、本地缩略图缓存及 Outbox 队列 |
 | **ID 生成** | ULID（时间有序唯一 ID） | 便于按时间排序且避免多端/离线主键冲突 |
 | **远端存储** | GitHub Private Repository + GitHub REST API (`api.github.com`) | 使用 Fine-grained PAT（仅授予目标私有仓库 `Contents: Read and write` 权限） |
 | **前端静态托管** | GitHub Pages (GitHub Actions 自动构建部署) | 静态包体积目标 < 500 KB (gzip)；兼容 Cloudflare Pages 静态部署 |
 | **测试与代码质量** | Vitest + `fake-indexeddb` + Fetch Mock；Playwright（移动端视口 `393x852`）；ESLint | 所有核心管线均可在无网络、无真机环境下通过命令行跑通 Smoke Test |
+
+### 配色 Token (Claude 暖黄色规范)
+
+全应用颜色只允许通过 `src/index.css` 中的 `--dl-*` 变量引用，组件内不得硬编码色值。所有中性色偏暖、不含冷灰；强调色全应用只有一种，仅用于需要用户注意的元素（主按钮、选中态、餐次标签）。
+
+| Token | 浅色模式 | 深色模式 | 用途 |
+| :--- | :--- | :--- | :--- |
+| `--dl-bg` | `#FAF9F5` | `#262624` | 页面底色 |
+| `--dl-surface` | `#F0EEE6` | `#30302E` | 卡片与面板表面 |
+| `--dl-surface-muted` | `#E8E6DC` | `#3D3B37` | 按压态、进度条底 |
+| `--dl-text` | `#141413` | `#F5F3EF` | 主文字 |
+| `--dl-text-secondary` | `#5E5D59` | `#B5AFA5` | 次级文字 |
+| `--dl-text-tertiary` | `#87867F` | `#9C9A92` | 三级文字、日期标题 |
+| `--dl-separator` | `#E8E6DC` | `#3D3B37` | 分隔线 |
+| `--dl-accent` | `#C96442` | `#D97757` | 强调色 |
+| `--dl-danger` | `#C4362C` | `#EC7A70` | 删除等危险操作 |
+
+约束：
+
+- 强调色不得用作正文文字色。陶土橘直接在米白底上做小字时对比度不足 4.5:1，只允许作为按钮与选中态的底色，其上文字使用白色。强调色底上的白色文字对比度约 3.1 到 3.9，仅用于 18px 以上的粗体或图形符号，不用于小字。
+- 正文与次级文字在任一表面上的对比度不低于 4.5:1；三级文字仅用于日期标题与占位文字，允许不低于 3:1。
+- 深色模式不使用纯黑 `#000000` 作为页面底色。
+- 上述色值于 2026-12-31 由用户确认，变更需经 Constitution Replanning。
 
 ### iOS PWA 运行环境硬性约束
 

@@ -14,7 +14,7 @@ export function SettingsSheet({ onClose }: SettingsSheetProps) {
     data?.estimate && data.estimate.quota > 0 ? Math.min(100, (data.estimate.usage / data.estimate.quota) * 100) : null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end bg-black/40" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end bg-overlay" onClick={onClose}>
       <div
         role="dialog"
         aria-label="设置"
