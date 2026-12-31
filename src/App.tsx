@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ComposerView } from './composer/ComposerView';
 import { HeatmapView } from './views/HeatmapView';
+import { ImageViewer } from './views/ImageViewer';
 import { SettingsSheet } from './views/SettingsSheet';
 import { TimelineView } from './views/TimelineView';
 
@@ -10,10 +11,16 @@ interface ComposerState {
   mealId?: string;
 }
 
+interface ViewerState {
+  imageKeys: string[];
+  index: number;
+}
+
 export function App() {
   const [tab, setTab] = useState<Tab>('timeline');
   const [showSettings, setShowSettings] = useState(false);
   const [composer, setComposer] = useState<ComposerState | null>(null);
+  const [viewer, setViewer] = useState<ViewerState | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
   function closeComposer() {
@@ -39,7 +46,15 @@ export function App() {
       </header>
 
       <main className="min-h-0 flex-1 overflow-y-auto">
-        {tab === 'timeline' ? <TimelineView onEdit={(id) => setComposer({ mealId: id })} refreshKey={refreshKey} /> : <HeatmapView />}
+        {tab === 'timeline' ? (
+          <TimelineView
+            onEdit={(id) => setComposer({ mealId: id })}
+            onOpenImage={(imageKeys, index) => setViewer({ imageKeys, index })}
+            refreshKey={refreshKey}
+          />
+        ) : (
+          <HeatmapView />
+        )}
       </main>
 
       <nav
@@ -75,6 +90,10 @@ export function App() {
       </nav>
 
       {composer && <ComposerView mealId={composer.mealId} onClose={closeComposer} />}
+
+      {viewer && (
+        <ImageViewer imageKeys={viewer.imageKeys} initialIndex={viewer.index} onClose={() => setViewer(null)} />
+      )}
 
       {showSettings && <SettingsSheet onClose={() => setShowSettings(false)} />}
     </div>

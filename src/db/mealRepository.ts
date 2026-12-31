@@ -33,6 +33,7 @@ export interface MealRepository {
   softDeleteMeal(id: string): Promise<void>;
   listMealsByMonth(monthKey: string): Promise<MealRecord[]>;
   listMealsByDate(dateKey: string): Promise<MealRecord[]>;
+  listMonths(): Promise<string[]>;
   getHeatmapCounts(): Promise<Record<string, number>>;
 }
 
@@ -116,6 +117,18 @@ export async function createMealRepository(): Promise<MealRepository> {
     return all.filter((m) => m.deletedAt === null).sort((a, b) => b.eatenAt.localeCompare(a.eatenAt));
   }
 
+  /** 有未删除记录的月份键，倒序。时间轴按此逐月加载，跳过空月。 */
+  async function listMonths(): Promise<string[]> {
+    const meals = await db.getAll('meals');
+    const months = new Set<string>();
+    for (const meal of meals) {
+      if (meal.deletedAt === null) {
+        months.add(meal.monthKey);
+      }
+    }
+    return [...months].sort((a, b) => b.localeCompare(a));
+  }
+
   async function getHeatmapCounts(): Promise<Record<string, number>> {
     const meals = await db.getAll('meals');
     const counts: Record<string, number> = {};
@@ -127,5 +140,5 @@ export async function createMealRepository(): Promise<MealRepository> {
     return counts;
   }
 
-  return { createMeal, updateMeal, softDeleteMeal, listMealsByMonth, listMealsByDate, getHeatmapCounts };
+  return { createMeal, updateMeal, softDeleteMeal, listMealsByMonth, listMealsByDate, listMonths, getHeatmapCounts };
 }

@@ -85,4 +85,23 @@ describe('MealRepository', () => {
     const repo = await createMealRepository();
     await expect(repo.updateMeal('nope', { note: 'x' })).rejects.toThrow(/not found/);
   });
+
+  it('lists months with live records in descending order', async () => {
+    const repo = await createMealRepository();
+    await repo.createMeal({ eatenAt: new Date(2026, 10, 3, 8, 0), mealType: 'breakfast', note: 'nov' });
+    await repo.createMeal({ eatenAt: new Date(2027, 0, 10, 12, 0), mealType: 'lunch', note: 'jan' });
+    await repo.createMeal({ eatenAt: new Date(2026, 11, 5, 18, 0), mealType: 'dinner', note: 'dec' });
+
+    expect(await repo.listMonths()).toEqual(['2027-01', '2026-12', '2026-11']);
+  });
+
+  it('omits a month whose records are all soft-deleted', async () => {
+    const repo = await createMealRepository();
+    const only = await repo.createMeal({ eatenAt: new Date(2026, 9, 1, 8, 0), mealType: 'breakfast', note: 'oct' });
+    await repo.createMeal({ eatenAt: new Date(2026, 11, 5, 18, 0), mealType: 'dinner', note: 'dec' });
+
+    await repo.softDeleteMeal(only.id);
+
+    expect(await repo.listMonths()).toEqual(['2026-12']);
+  });
 });
