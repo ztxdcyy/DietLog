@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ComposerView } from './composer/ComposerView';
 import { HeatmapView } from './views/HeatmapView';
+import { SettingsSheet } from './views/SettingsSheet';
 import { TimelineView } from './views/TimelineView';
 
 type Tab = 'timeline' | 'heatmap';
@@ -76,30 +77,6 @@ export function App() {
       {composer && <ComposerView mealId={composer.mealId} onClose={closeComposer} />}
 
       {showSettings && <SettingsSheet onClose={() => setShowSettings(false)} />}
-    </div>
-  );
-}
-
-function SettingsSheet({ onClose }: { onClose: () => void }) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-end bg-black/40" onClick={onClose}>
-      <div
-        role="dialog"
-        aria-label="设置"
-        className="w-full rounded-t-[20px] bg-surface p-6"
-        style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h2 className="text-lg font-semibold">设置</h2>
-        <p className="mt-4 text-sm text-text-secondary">同步功能即将推出。</p>
-        <button
-          type="button"
-          className="mt-6 w-full rounded-full bg-surface-muted py-3 text-center text-base font-medium active:opacity-60"
-          onClick={onClose}
-        >
-          关闭
-        </button>
-      </div>
     </div>
   );
 }
