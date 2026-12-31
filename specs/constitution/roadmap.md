@@ -59,7 +59,7 @@
 - **Exit Criteria**: 设置面板可看到总占用与图片占用，数字随新增/删除记录正确变化；自动化验证全绿。
 
 ### Phase 3: Photo-Text Timeline (图文时间轴)
-- **Status**: `[ ] Not Started`
+- **Status**: `[ ] Spec Ready (2026-12-31，三份 Feature Spec 已撰写，待用户确认后实施)`
 - **Goal**: 打造高审美、丝滑滚动的个人饮食图文时间轴（应用默认首页）。
 - **Deliverables**:
   - 按自然日倒序分组的卡片流（日期标题 + 餐次胶囊 + 时间 + 文字 + 1–4 图自适应清爽网格，列表优先加载本地缩略图 `thumbBlob` 保证 120Hz 顺滑）。
