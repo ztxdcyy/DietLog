@@ -9,7 +9,7 @@ test('app shell renders tabs and switches between them', async ({ page }) => {
   await expect(page.getByText('还没有饮食记录')).toBeVisible();
 
   await page.getByRole('button', { name: '热力图' }).click();
-  await expect(page.getByTestId('heat-month').first()).toBeVisible();
+  await expect(page.getByTestId('month-grid')).toBeVisible();
   await expect(page.getByText('还没有饮食记录')).toHaveCount(0);
 
   await page.getByRole('button', { name: '时间轴' }).click();

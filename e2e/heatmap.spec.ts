@@ -112,13 +112,18 @@ async function openHeatmap(page: Page) {
   await page.getByRole('button', { name: '热力图' }).click();
 }
 
+/** 月历中的日期格子。 */
+function dayCell(page: Page, dateKey: string) {
+  return page.getByTestId('month-grid').locator(`button[data-date="${dateKey}"]`);
+}
+
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
   await clearLocalData(page);
   await page.reload();
 });
 
-test('renders one cell per day with its level and fills the screen width', async ({ page }) => {
+test('renders the year overview with levels and no tappable cells', async ({ page }) => {
   await seedMeals(page, [
     { id: 'A', dateKey: daysAgo(300), mealType: 'lunch', note: '一餐' },
     { id: 'B1', dateKey: daysAgo(120), mealType: 'lunch', note: '两餐1' },
@@ -134,29 +139,50 @@ test('renders one cell per day with its level and fills the screen width', async
   ]);
   await openHeatmap(page);
 
-  await expect(page.locator(`[data-date="${daysAgo(300)}"]`)).toHaveAttribute('data-level', '1');
-  await expect(page.locator(`[data-date="${daysAgo(120)}"]`)).toHaveAttribute('data-level', '2');
-  await expect(page.locator(`[data-date="${daysAgo(5)}"]`)).toHaveAttribute('data-level', '3');
-  await expect(page.locator(`[data-date="${daysAgo(0)}"]`)).toHaveAttribute('data-level', '3');
-  await expect(page.locator(`[data-date="${daysAgo(1)}"]`)).toHaveAttribute('data-level', '0');
+  const overview = page.getByTestId('year-overview');
+  await expect(overview.locator(`[data-date="${daysAgo(300)}"]`)).toHaveAttribute('data-level', '1');
+  await expect(overview.locator(`[data-date="${daysAgo(120)}"]`)).toHaveAttribute('data-level', '2');
+  await expect(overview.locator(`[data-date="${daysAgo(5)}"]`)).toHaveAttribute('data-level', '3');
+  await expect(overview.locator(`[data-date="${daysAgo(0)}"]`)).toHaveAttribute('data-level', '3');
+  await expect(overview.locator(`[data-date="${daysAgo(1)}"]`)).toHaveAttribute('data-level', '0');
 
-  // 页面无横向溢出，网格铺满屏幕宽度
-  const pageOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-  expect(pageOverflow).toBeLessThanOrEqual(0);
-  const cell = page.locator(`[data-date="${daysAgo(0)}"]`);
+  // 概览只用于查看，没有可点击元素
+  await expect(overview.getByRole('button')).toHaveCount(0);
+
+  // 页面无横向溢出
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test('gives every month cell a tap target of at least 44pt', async ({ page }) => {
+  await openHeatmap(page);
+
+  const cell = dayCell(page, daysAgo(0));
   await expect(cell).toBeVisible();
   const box = await cell.boundingBox();
   expect(box).not.toBeNull();
-  expect(box!.width).toBeGreaterThanOrEqual(7);
-
-  // 今年在视口内，且 12 个月份行都存在
-  const thisYear = new Date().getFullYear();
-  const region = page.getByRole('region', { name: `${thisYear}年` });
-  await expect(region).toBeVisible();
-  await expect(region.getByTestId('heat-month')).toHaveCount(12);
+  expect(box!.width).toBeGreaterThanOrEqual(44);
+  expect(box!.height).toBeGreaterThanOrEqual(44);
 });
 
-test('opens the day sheet on tap and closes via the close button or the backdrop', async ({ page }) => {
+test('shows the current month and switches months with the arrows', async ({ page }) => {
+  await seedMeals(page, [{ id: 'P', dateKey: daysAgo(40), mealType: 'lunch', note: '上月的记录' }]);
+  await openHeatmap(page);
+
+  const now = new Date();
+  const title = page.getByTestId('month-title');
+  await expect(title).toHaveText(`${now.getFullYear()}年${now.getMonth() + 1}月`);
+  await expect(page.getByRole('button', { name: '下个月' })).toBeDisabled();
+
+  await page.getByRole('button', { name: '上一个月' }).click();
+  const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  await expect(title).toHaveText(`${prev.getFullYear()}年${prev.getMonth() + 1}月`);
+
+  await page.getByRole('button', { name: '下个月' }).click();
+  await expect(title).toHaveText(`${now.getFullYear()}年${now.getMonth() + 1}月`);
+});
+
+test('shows the meals of a tapped day below the calendar', async ({ page }) => {
   await seedMeals(page, [
     { id: 'T1', dateKey: daysAgo(0), mealType: 'breakfast', note: '早餐豆浆' },
     { id: 'T2', dateKey: daysAgo(0), mealType: 'lunch', note: '午餐面' },
@@ -164,71 +190,58 @@ test('opens the day sheet on tap and closes via the close button or the backdrop
   ]);
   await openHeatmap(page);
 
-  await page.locator(`[data-date="${daysAgo(0)}"]`).click();
-  const sheet = page.getByRole('dialog', { name: '当日记录' });
-  await expect(sheet).toBeVisible();
-  await expect(sheet.getByRole('heading', { name: '今天' })).toBeVisible();
-  await expect(sheet.getByText('早餐豆浆')).toBeVisible();
-  await expect(sheet.getByText('午餐面')).toBeVisible();
-  await expect(sheet.getByText('昨日晚餐')).toHaveCount(0);
+  const records = page.getByTestId('day-records');
+  await dayCell(page, daysAgo(0)).click();
+  await expect(records.getByRole('heading', { name: '今天' })).toBeVisible();
+  await expect(records.getByText('早餐豆浆')).toBeVisible();
+  await expect(records.getByText('午餐面')).toBeVisible();
+  await expect(records.getByText('昨日晚餐')).toHaveCount(0);
 
-  // 面板高度为视口的 70%
-  const viewport = page.viewportSize()!;
-  const box = await sheet.locator('.rounded-t-\\[20px\\]').boundingBox();
-  expect(box).not.toBeNull();
-  expect(Math.abs(box!.height - viewport.height * 0.7)).toBeLessThan(2);
+  // 再次点击同一日期取消选中
+  await dayCell(page, daysAgo(0)).click();
+  await expect(records).toHaveCount(0);
 
-  await sheet.getByRole('button', { name: '关闭' }).click();
-  await expect(sheet).toHaveCount(0);
+  // 没有记录的日期也可以点击
+  await dayCell(page, daysAgo(2)).click();
+  await expect(records.getByText('这天没有记录')).toBeVisible();
 
-  await page.locator(`[data-date="${daysAgo(0)}"]`).click();
-  await expect(sheet).toBeVisible();
-  await page.mouse.click(20, 60);
-  await expect(sheet).toHaveCount(0);
-
-  // 无记录的日期不可点击
-  await page.locator(`[data-date="${daysAgo(2)}"]`).click();
-  await expect(sheet).toHaveCount(0);
+  // 未来的日期不可点击
+  await expect(dayCell(page, daysAgo(-1))).toBeDisabled();
 });
 
-test('opens the editor and the image viewer from the day list', async ({ page }) => {
+test('opens the editor and the image viewer from the day records', async ({ page }) => {
   await seedMeals(page, [{ id: 'E1', dateKey: daysAgo(0), mealType: 'lunch', note: '编辑我', imageCount: 1 }]);
   await openHeatmap(page);
 
-  await page.locator(`[data-date="${daysAgo(0)}"]`).click();
-  const sheet = page.getByRole('dialog', { name: '当日记录' });
-  await expect(sheet.getByRole('heading', { name: '今天' })).toBeVisible();
-  await sheet.getByRole('button', { name: /编辑我/ }).click();
+  await dayCell(page, daysAgo(0)).click();
+  const records = page.getByTestId('day-records');
+  await records.getByRole('button', { name: /编辑我/ }).click();
   await expect(page.getByRole('heading', { name: '编辑记录' })).toBeVisible();
-  // 进入编辑时面板关闭，编辑页不被遮挡
-  await expect(sheet).toHaveCount(0);
   await page.getByRole('button', { name: '取消' }).click();
 
-  await page.locator(`[data-date="${daysAgo(0)}"]`).click();
-  await sheet.getByRole('button', { name: '查看大图' }).click();
+  await records.getByRole('button', { name: '查看大图' }).click();
   await expect(page.getByRole('dialog', { name: '查看大图' })).toBeVisible();
 });
 
-test('updates levels and collapses the day list after records change', async ({ page }) => {
+test('updates levels and the day records after records change', async ({ page }) => {
   const day = daysAgo(3);
-  await seedMeals(page, [{ id: 'S1', dateKey: day, mealType: 'lunch', note: '唯一一条' }]);
+  await seedMeals(page, [
+    { id: 'S1', dateKey: day, mealType: 'lunch', note: '唯一一条' },
+    { id: 'KEEP', dateKey: daysAgo(10), mealType: 'lunch', note: '同月另一条' },
+  ]);
   await openHeatmap(page);
 
-  const cell = page.locator('main').locator(`[data-date="${day}"]`);
-  await cell.scrollIntoViewIfNeeded();
-  await cell.click();
-  const sheet = page.getByRole('dialog', { name: '当日记录' });
-  await expect(sheet.getByRole('heading', { name: day })).toBeVisible();
-
-  await sheet.getByRole('button', { name: /唯一一条/ }).click();
+  await dayCell(page, day).click();
+  const records = page.getByTestId('day-records');
+  await records.getByRole('button', { name: /唯一一条/ }).click();
   page.once('dialog', (dialog) => void dialog.accept());
   await page.getByRole('button', { name: '删除记录' }).click();
 
-  // 该日期所属年份已无任何记录，整个年份区域随之消失
-  await expect(page.locator('main').locator(`[data-date="${day}"]`)).toHaveCount(0);
-  await expect(sheet).toHaveCount(0);
+  await expect(dayCell(page, day)).toHaveAttribute('data-level', '0');
+  await expect(records.getByText('这天没有记录')).toBeVisible();
+
   await page.getByRole('button', { name: '新增记录' }).click();
   await page.getByPlaceholder('吃了什么').fill('新记录');
   await page.getByRole('button', { name: '保存' }).click();
-  await expect(page.locator(`[data-date="${daysAgo(0)}"]`)).toHaveAttribute('data-level', '1');
+  await expect(dayCell(page, daysAgo(0))).toHaveAttribute('data-level', '1');
 });

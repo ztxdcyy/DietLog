@@ -5,18 +5,13 @@ export interface HeatCell {
   /** 当日未删除的记录数。 */
   count: number;
   level: HeatLevel;
+  /** 是否为今天之后的日期。 */
+  future: boolean;
 }
 
-export interface HeatMonth {
-  /** 1 到 12。 */
-  month: number;
-  /** 该月从 1 号到最后一天，今年的当月只到今天。 */
+export interface HeatWeek {
+  /** 周一到周日，固定 7 天。 */
   days: HeatCell[];
-}
-
-export interface HeatYear {
-  year: number;
-  months: HeatMonth[];
 }
 
 /** 餐数到色阶：0 / 1 / 2 / 3+。 */
@@ -31,47 +26,96 @@ function pad(n: number): string {
   return String(n).padStart(2, '0');
 }
 
-function toDateKey(year: number, month: number, day: number): string {
+export function toDateKey(year: number, month: number, day: number): string {
   return `${year}-${pad(month)}-${pad(day)}`;
 }
 
-function daysInMonth(year: number, month: number): number {
-  return new Date(year, month, 0).getDate();
+export function todayKeyOf(today = new Date()): string {
+  return toDateKey(today.getFullYear(), today.getMonth() + 1, today.getDate());
+}
+
+export function monthKeyOf(year: number, month: number): string {
+  return `${year}-${pad(month)}`;
+}
+
+/** 所在周的周一（本地时间 0 点）。 */
+function mondayOf(d: Date): Date {
+  const offset = (d.getDay() + 6) % 7;
+  const monday = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  monday.setDate(monday.getDate() - offset);
+  return monday;
+}
+
+function cellOf(year: number, month: number, day: number, counts: Record<string, number>, today: string): HeatCell {
+  const dateKey = toDateKey(year, month, day);
+  const count = counts[dateKey] ?? 0;
+  return { dateKey, count, level: toLevel(count), future: dateKey > today };
+}
+
+function weekOf(start: Date, counts: Record<string, number>, today: string): HeatWeek {
+  const days: HeatCell[] = [];
+  for (let i = 0; i < 7; i += 1) {
+    const d = new Date(start);
+    d.setDate(start.getDate() + i);
+    days.push(cellOf(d.getFullYear(), d.getMonth() + 1, d.getDate(), counts, today));
+  }
+  return { days };
+}
+
+/** 有记录的最早日期键；没有任何记录时返回 null。 */
+export function earliestRecordedDate(counts: Record<string, number>): string | null {
+  const recorded = Object.keys(counts).filter((key) => (counts[key] ?? 0) > 0).sort();
+  return recorded.length === 0 ? null : recorded[0];
 }
 
 /**
- * 生成热力图网格：从最早有记录的年份的 1 月 1 日到今天。
- * 每年 12 个月，每月一行；今年的今天之后不留格子。
- * 没有任何记录时只输出今年。
+ * 全年概览：一列一周，从最早有记录日期所在周的周一到今天。
+ * 没有任何记录时只显示今年 1 月 1 日所在周以来的格子。
  */
-export function buildHeatmapGrid(counts: Record<string, number>, today = new Date()): HeatYear[] {
-  const thisYear = today.getFullYear();
-  const recorded = Object.keys(counts)
-    .filter((key) => (counts[key] ?? 0) > 0)
-    .sort();
-  const startYear = recorded.length === 0 ? thisYear : Number(recorded[0].slice(0, 4));
+export function buildYearOverview(counts: Record<string, number>, today = new Date()): HeatWeek[] {
+  const todayKey = todayKeyOf(today);
+  const earliest = earliestRecordedDate(counts);
+  const anchor = earliest
+    ? new Date(Number(earliest.slice(0, 4)), Number(earliest.slice(5, 7)) - 1, Number(earliest.slice(8, 10)))
+    : new Date(today.getFullYear(), 0, 1);
 
-  const years: HeatYear[] = [];
-  for (let year = startYear; year <= thisYear; year += 1) {
-    const months: HeatMonth[] = [];
-    for (let month = 1; month <= 12; month += 1) {
-      // 今年只画到今天所在的月份，当月只到今天；之后的月份留空
-      const isCurrentMonth = year === thisYear && month === today.getMonth() + 1;
-      const isPast = year < thisYear || month < today.getMonth() + 1;
-      if (year === thisYear && !isCurrentMonth && !isPast) {
-        months.push({ month, days: [] });
-        continue;
-      }
-      const lastDay = isCurrentMonth ? today.getDate() : daysInMonth(year, month);
-      const days: HeatCell[] = [];
-      for (let day = 1; day <= lastDay; day += 1) {
-        const dateKey = toDateKey(year, month, day);
-        const count = counts[dateKey] ?? 0;
-        days.push({ dateKey, count, level: toLevel(count) });
-      }
-      months.push({ month, days });
-    }
-    years.push({ year, months });
+  const weeks: HeatWeek[] = [];
+  const cursor = mondayOf(anchor);
+  const end = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  while (cursor <= end) {
+    weeks.push(weekOf(cursor, counts, todayKey));
+    cursor.setDate(cursor.getDate() + 7);
   }
-  return years;
+  return weeks;
+}
+
+/**
+ * 月历：指定月份按周排列，第一周与最后一周补齐为 7 格。
+ * 今天之后的格子标记为 future。
+ */
+export function buildMonthGrid(
+  year: number,
+  month: number,
+  counts: Record<string, number>,
+  today = new Date(),
+): HeatWeek[] {
+  const todayKey = todayKeyOf(today);
+  const nextMonthStart = new Date(year, month, 1);
+
+  const weeks: HeatWeek[] = [];
+  const cursor = mondayOf(new Date(year, month - 1, 1));
+  // 某一周的周一进入下个月后，这一行就不属于当月
+  while (cursor < nextMonthStart) {
+    weeks.push(weekOf(cursor, counts, todayKey));
+    cursor.setDate(cursor.getDate() + 7);
+  }
+  return weeks;
+}
+
+/** 每列的月份标签：含当月 1 号的列标注月份。 */
+export function monthLabels(weeks: HeatWeek[]): (string | null)[] {
+  return weeks.map((week) => {
+    const first = week.days.find((d) => d.dateKey.endsWith('-01'));
+    return first ? `${Number(first.dateKey.slice(5, 7))}月` : null;
+  });
 }

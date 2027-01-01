@@ -1,6 +1,5 @@
 import { useCallback, useState } from 'react';
 import { ComposerView } from './composer/ComposerView';
-import { DaySheet } from './views/DaySheet';
 import { HeatmapView } from './views/HeatmapView';
 import { ImageViewer } from './views/ImageViewer';
 import { SettingsSheet } from './views/SettingsSheet';
@@ -22,15 +21,12 @@ export function App() {
   const [showSettings, setShowSettings] = useState(false);
   const [composer, setComposer] = useState<ComposerState | null>(null);
   const [viewer, setViewer] = useState<ViewerState | null>(null);
-  const [daySheet, setDaySheet] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
   const closeComposer = useCallback(() => {
     setComposer(null);
     setRefreshKey((k) => k + 1);
   }, []);
-
-  const closeDaySheet = useCallback(() => setDaySheet(null), []);
 
   return (
     <div className="flex h-full flex-col bg-bg text-text">
@@ -57,7 +53,11 @@ export function App() {
             refreshKey={refreshKey}
           />
         ) : (
-          <HeatmapView refreshKey={refreshKey} selected={daySheet} onSelect={setDaySheet} />
+          <HeatmapView
+            refreshKey={refreshKey}
+            onEdit={(id) => setComposer({ mealId: id })}
+            onOpenImage={(imageKeys, index) => setViewer({ imageKeys, index })}
+          />
         )}
       </main>
 
@@ -97,22 +97,6 @@ export function App() {
 
       {viewer && (
         <ImageViewer imageKeys={viewer.imageKeys} initialIndex={viewer.index} onClose={() => setViewer(null)} />
-      )}
-
-      {daySheet && (
-        <DaySheet
-          dateKey={daySheet}
-          refreshKey={refreshKey}
-          onClose={closeDaySheet}
-          onEdit={(id) => {
-            setDaySheet(null);
-            setComposer({ mealId: id });
-          }}
-          onOpenImage={(imageKeys, index) => {
-            setDaySheet(null);
-            setViewer({ imageKeys, index });
-          }}
-        />
       )}
 
       {showSettings && <SettingsSheet onClose={() => setShowSettings(false)} />}
