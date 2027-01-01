@@ -2,28 +2,32 @@
 
 > 每个 Task Group 改动小且可独立验证。对应 `requirement.md`，验证方式见 `validation.md`。
 
-## TG1: 热力图网格与色阶
+## TG1: 数据生成
 
-- `src/index.css`：`--dl-heat-1` 到 `--dl-heat-3` 变量，浅色与深色各一套，由强调色派生为由浅到深的三档；在 `@theme` 中注册 `--color-heat-0` 到 `--color-heat-3`，其中 `heat-0` 指向 `--dl-surface-muted`。
-- `src/views/heatmap/heatmapGrid.ts`：纯函数。输入 `counts` 与今天日期，输出年份列表，每年 12 个月，每月是按天排列的格子列表，每天带 `dateKey` 与 `level`（0 到 3）。今年的今天之后不留格子。没有任何记录时只输出今年。
-- `src/views/HeatmapView.tsx`：渲染网格。一行一个月，格子铺满屏幕宽度，不横向滚动；年份标题在上，月份标签在左。挂载后滚动到今年。
-- 验证：Vitest 覆盖 `buildHeatmapGrid` 的年份范围、每月天数、level 映射与今天的截止位置；Playwright 验证格子的 `data-level`、格子宽度与年份标签。
+- `src/views/heatmap/heatmapGrid.ts`：纯函数。`buildYearOverview(counts, today)` 输出全年概览的周列表，每周 7 天，从最早有记录日期所在周的周一到今天所在周。`buildMonthGrid(year, month, counts, today)` 输出指定月份的周列表，第一周与最后一周补齐 7 格，今天之后的格子标记为未来。两者每天带 `dateKey`、`count` 与 `level`（0 到 3）。
+- `earliestMonth(counts)`：返回有记录的最早月份键，用于限制月历可切换的范围。
+- 验证：Vitest 覆盖周对齐、level 映射、月历补齐、未来日期标记与最早月份。
 
-## TG2: 当日记录面板
+## TG2: 全年概览
 
-- `src/views/DaySheet.tsx`：底部面板，高度为视口的 70%，与设置面板同形态。接收 `dateKey`、`meals`、`onClose`、`onEdit`、`onOpenImage`；内部用 `MealRow` 渲染记录，支持下滑关闭。
-- `src/App.tsx`：新增 `daySheet` 状态，热力图点击日期时设置；面板中通过 `onEdit` 与 `onOpenImage` 接入已有的编辑与大图流程；向面板传入 `refreshKey`。
-- 选中日期的格子用细描边标出。
-- 验证：Playwright 验证点击有记录日期后面板出现、关闭按钮与面板外区域可关闭、点击文字进入编辑、点击图片打开大图。
+- `src/views/HeatmapView.tsx`：渲染全年概览。一列一周、7 行，上方标注月份，左侧标注星期；只用于查看，格子不绑定点击。没有任何记录时只显示今年到今天。
+- 验证：Playwright 验证格子的 `data-level`，以及概览内没有可点击元素。
 
-## TG3: 刷新联动
+## TG3: 月历与当日记录
 
-- `src/App.tsx`：向 `HeatmapView` 与 `DaySheet` 传入 `refreshKey`。
-- `src/App.tsx`：若面板打开的日期在刷新后已无记录，关闭面板。
-- 验证：Playwright 验证删除当日唯一记录后色阶回到 0 且面板关闭，新增记录后色阶更新。
+- `src/views/HeatmapView.tsx`：渲染月历。7 列等宽，行高不小于 52pt；顶部显示年份与月份，左右箭头切换月份，范围限定在有记录的最早月份到当月。有记录的日期按色阶着色，今天用细描边，选中日期用底色标出。
+- 点选日期后，月历下方渲染该日记录，一餐一行，复用 `MealRow`；没有记录时显示「这天没有记录」。
+- `src/App.tsx`：向 `HeatmapView` 传入 `refreshKey`、`onEdit`、`onOpenImage`，选中日期的状态移入 `HeatmapView`。
+- 删除 `src/views/DaySheet.tsx`，当日记录不再使用底部面板。
+- 验证：Playwright 验证月历格子的点击区域不小于 44×44pt、切换月份、点选后显示当日记录、进入编辑与查看大图。
 
-## TG4: 验证
+## TG4: 刷新联动
 
-- `tests/heatmap-grid.test.ts`：年份范围、每月天数、level 映射、今天的截止位置、空记录。
-- `e2e/heatmap.spec.ts`：网格渲染、当日记录面板、编辑与大图入口、刷新联动。
+- `src/views/HeatmapView.tsx`：监听 `refreshKey` 重新读取 `counts`，全年概览、月历与当日记录同步更新。
+- 验证：Playwright 验证删除记录后色阶归零、新增记录后色阶更新。
+
+## TG5: 验证
+
+- `tests/heatmap-grid.test.ts`：全年概览、月历、level 映射、未来日期、最早月份。
+- `e2e/heatmap.spec.ts`：全年概览、月历、当日记录、编辑与大图入口、刷新联动。
 - 验证：`npm run typecheck && npm run lint && npm run test:smoke && npm run test:e2e && npm run build` 全绿。
