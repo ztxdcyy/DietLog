@@ -53,7 +53,11 @@ export function App() {
             refreshKey={refreshKey}
           />
         ) : (
-          <HeatmapView />
+          <HeatmapView
+            onEdit={(id) => setComposer({ mealId: id })}
+            onOpenImage={(imageKeys, index) => setViewer({ imageKeys, index })}
+            refreshKey={refreshKey}
+          />
         )}
       </main>
 
