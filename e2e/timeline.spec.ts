@@ -145,7 +145,7 @@ test('loads earlier months when scrolling to the bottom', async ({ page }) => {
   await expect(page.getByText('上月记录')).toBeVisible();
 });
 
-test('opens viewer panel on thumbnail click and closes via close button or backdrop', async ({ page }) => {
+test('opens viewer panel on thumbnail click and closes via the backdrop', async ({ page }) => {
   await page.goto('/');
   await clearLocalData(page);
   await seedMeals(page, [{ id: 'VIEW', eatenAt: new Date(), mealType: 'lunch', note: '看大图', imageCount: 1 }]);
@@ -156,14 +156,14 @@ test('opens viewer panel on thumbnail click and closes via close button or backd
   await expect(viewer).toBeVisible();
   await expect(viewer.locator('img').first()).toBeVisible();
 
+  // 不再提供关闭按钮
+  await expect(viewer.getByRole('button', { name: '关闭' })).toHaveCount(0);
+
   // 单击图片本身不应关闭面板
   await viewer.locator('img').first().click();
   await expect(viewer).toBeVisible();
 
-  await page.getByRole('button', { name: '关闭' }).click();
-  await expect(viewer).toHaveCount(0);
-
-  await page.getByRole('button', { name: '查看大图' }).first().click();
+  // 点击面板上方空白区域关闭
   await page.mouse.click(20, 60);
   await expect(viewer).toHaveCount(0);
 });

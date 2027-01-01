@@ -98,11 +98,13 @@ export function ImageViewer({ imageKeys, initialIndex, onClose }: ImageViewerPro
 
   return (
     <div role="dialog" aria-label="查看大图" className="fixed inset-0 z-50 flex flex-col justify-end bg-overlay">
-      <div className="flex flex-1 items-start justify-end px-4 pt-4" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 16px)' }} onClick={onClose}>
-        <button type="button" aria-label="关闭" className="flex h-9 w-9 items-center justify-center rounded-full bg-surface text-lg text-text">
-          ×
-        </button>
-      </div>
+      {/* 面板上方的空白区域：点击关闭。不设关闭按钮（用户 2027-01-01 反馈） */}
+      <div
+        aria-hidden="true"
+        className="min-h-[25%] flex-1"
+        style={{ paddingTop: 'env(safe-area-inset-top)' }}
+        onClick={onClose}
+      />
 
       {/* touch-pan-y：横向滑动交给组件处理，避免 iOS 把它判定为页面滚动而中断手势 */}
       <div
