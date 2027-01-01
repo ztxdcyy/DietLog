@@ -26,6 +26,13 @@ test('settings sheet opens and closes', async ({ page }) => {
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
+test('settings sheet shows the app version', async ({ page }) => {
+  await page.goto('/');
+
+  await page.getByRole('button', { name: '设置' }).click();
+  await expect(page.getByTestId('app-version')).toHaveText(/^v\d+\.\d+\.\d+$/);
+});
+
 test('no horizontal overflow at mobile viewport', async ({ page }) => {
   await page.goto('/');
 

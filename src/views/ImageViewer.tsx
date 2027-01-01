@@ -12,10 +12,12 @@ export interface ImageViewerProps {
 
   /** 手指移动超过该距离才认定为滑动，在此之前抬起视为点击。 */
   const TAP_SLOP = 10;
-  /** 单张图片滑动超过自身宽度的该比例时切换，否则回弹。 */
-  const SWIPE_RATIO = 0.25;
+  /** 横向滑动超过屏幕宽度的该比例时切换，否则回弹。用户 2027-01-01 反馈 25% 阻力偏大，降为 15%。 */
+  const SWIPE_RATIO = 0.15;
   /** 切换动画时长（毫秒）。 */
   const TRANSITION_MS = 220;
+  /** 快速起步、缓慢收尾，让归位与切换更顺滑。 */
+  const TRANSITION_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
 
 interface Point {
   x: number;
@@ -102,8 +104,9 @@ export function ImageViewer({ imageKeys, initialIndex, onClose }: ImageViewerPro
         </button>
       </div>
 
+      {/* touch-pan-y：横向滑动交给组件处理，避免 iOS 把它判定为页面滚动而中断手势 */}
       <div
-        className="w-full rounded-t-[20px] bg-surface pb-4"
+        className="w-full rounded-t-[20px] bg-surface pb-4 touch-pan-y"
         style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 16px)' }}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
@@ -147,7 +150,7 @@ function ViewerImage({ blob, offset, animate }: ViewerImageProps) {
       className="absolute inset-0 flex items-center justify-center"
       style={{
         transform: `translateX(${offset}%)`,
-        transition: animate ? `transform ${TRANSITION_MS}ms ease-out` : 'none',
+        transition: animate ? `transform ${TRANSITION_MS}ms ${TRANSITION_EASE}` : 'none',
       }}
     >
       {url ? (

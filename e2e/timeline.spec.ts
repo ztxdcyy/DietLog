@@ -198,3 +198,36 @@ test('clicking note opens editor while clicking image opens viewer', async ({ pa
   await page.getByRole('button', { name: '查看大图' }).click();
   await expect(page.getByRole('dialog', { name: '查看大图' })).toBeVisible();
 });
+
+test('viewer switches to the next image with a horizontal swipe', async ({ page }) => {
+  await page.goto('/');
+  await clearLocalData(page);
+  await seedMeals(page, [{ id: 'SWIPE', eatenAt: new Date(), mealType: 'lunch', note: '滑动', imageCount: 3 }]);
+  await page.reload();
+
+  await page.getByRole('button', { name: '查看大图' }).first().click();
+  const viewer = page.getByRole('dialog', { name: '查看大图' });
+  const tabs = viewer.getByRole('tab');
+  await expect(tabs.nth(0)).toHaveAttribute('aria-selected', 'true');
+
+  // 图片区位于缩略图切换条上方
+  const strip = await viewer.getByRole('tablist').boundingBox();
+  expect(strip).not.toBeNull();
+  const y = strip!.y - 100;
+  const width = page.viewportSize()!.width;
+
+  // 滑动不足屏宽 15% 时回弹
+  await page.mouse.move(200, y);
+  await page.mouse.down();
+  await page.mouse.move(200 - width * 0.1, y);
+  await page.mouse.up();
+  await expect(tabs.nth(0)).toHaveAttribute('aria-selected', 'true');
+
+  // 等回弹动画结束后，向左滑动超过 15% 切到下一张
+  await page.waitForTimeout(300);
+  await page.mouse.move(200, y);
+  await page.mouse.down();
+  await page.mouse.move(200 - width * 0.3, y);
+  await page.mouse.up();
+  await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true');
+});

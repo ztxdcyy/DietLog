@@ -71,6 +71,10 @@ export function SettingsSheet({ onClose }: SettingsSheetProps) {
         >
           关闭
         </button>
+
+        <p data-testid="app-version" className="mt-4 text-center text-xs text-text-tertiary">
+          v{__APP_VERSION__}
+        </p>
       </div>
     </div>
   );
