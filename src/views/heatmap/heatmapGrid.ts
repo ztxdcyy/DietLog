@@ -7,9 +7,16 @@ export interface HeatCell {
   level: HeatLevel;
 }
 
-export interface HeatWeek {
-  /** 周一到周日，固定 7 天。 */
+export interface HeatMonth {
+  /** 1 到 12。 */
+  month: number;
+  /** 该月从 1 号到最后一天，今年的当月只到今天。 */
   days: HeatCell[];
+}
+
+export interface HeatYear {
+  year: number;
+  months: HeatMonth[];
 }
 
 /** 餐数到色阶：0 / 1 / 2 / 3+。 */
@@ -24,65 +31,47 @@ function pad(n: number): string {
   return String(n).padStart(2, '0');
 }
 
-function toDateKey(d: Date): string {
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+function toDateKey(year: number, month: number, day: number): string {
+  return `${year}-${pad(month)}-${pad(day)}`;
 }
 
-/** 所在周的周一（本地时间 0 点）。 */
-function mondayOf(d: Date): Date {
-  const offset = (d.getDay() + 6) % 7;
-  const monday = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  monday.setDate(monday.getDate() - offset);
-  return monday;
+function daysInMonth(year: number, month: number): number {
+  return new Date(year, month, 0).getDate();
 }
-
-/** 没有任何记录时展示的周数。 */
-const EMPTY_WEEKS = 12;
 
 /**
- * 生成热力图网格：从最早有记录月份的 1 号所在周的周一，到今天所在周的周日。
- * 没有任何记录时返回最近 EMPTY_WEEKS 周。
+ * 生成热力图网格：从最早有记录的年份的 1 月 1 日到今天。
+ * 每年 12 个月，每月一行；今年的今天之后不留格子。
+ * 没有任何记录时只输出今年。
  */
-export function buildHeatmapGrid(counts: Record<string, number>, today = new Date()): HeatWeek[] {
+export function buildHeatmapGrid(counts: Record<string, number>, today = new Date()): HeatYear[] {
+  const thisYear = today.getFullYear();
   const recorded = Object.keys(counts)
     .filter((key) => (counts[key] ?? 0) > 0)
     .sort();
+  const startYear = recorded.length === 0 ? thisYear : Number(recorded[0].slice(0, 4));
 
-  let start: Date;
-  if (recorded.length === 0) {
-    start = mondayOf(today);
-    start.setDate(start.getDate() - 7 * (EMPTY_WEEKS - 1));
-  } else {
-    start = mondayOf(new Date(Number(recorded[0].slice(0, 4)), Number(recorded[0].slice(5, 7)) - 1, 1));
-  }
-
-  const end = mondayOf(today);
-  end.setDate(end.getDate() + 6);
-
-  const weeks: HeatWeek[] = [];
-  const cursor = new Date(start);
-  while (cursor <= end) {
-    const days: HeatCell[] = [];
-    for (let i = 0; i < 7; i += 1) {
-      const dateKey = toDateKey(cursor);
-      const count = counts[dateKey] ?? 0;
-      days.push({ dateKey, count, level: toLevel(count) });
-      cursor.setDate(cursor.getDate() + 1);
+  const years: HeatYear[] = [];
+  for (let year = startYear; year <= thisYear; year += 1) {
+    const months: HeatMonth[] = [];
+    for (let month = 1; month <= 12; month += 1) {
+      // 今年只画到今天所在的月份，当月只到今天；之后的月份留空
+      const isCurrentMonth = year === thisYear && month === today.getMonth() + 1;
+      const isPast = year < thisYear || month < today.getMonth() + 1;
+      if (year === thisYear && !isCurrentMonth && !isPast) {
+        months.push({ month, days: [] });
+        continue;
+      }
+      const lastDay = isCurrentMonth ? today.getDate() : daysInMonth(year, month);
+      const days: HeatCell[] = [];
+      for (let day = 1; day <= lastDay; day += 1) {
+        const dateKey = toDateKey(year, month, day);
+        const count = counts[dateKey] ?? 0;
+        days.push({ dateKey, count, level: toLevel(count) });
+      }
+      months.push({ month, days });
     }
-    weeks.push({ days });
+    years.push({ year, months });
   }
-  return weeks;
-}
-
-/** 每列的月份标签：含当月 1 号的列标注月份；开头两列都没有时，第一列按其周一所在月份标注。 */
-export function monthLabels(weeks: HeatWeek[]): (string | null)[] {
-  if (weeks.length === 0) return [];
-  const labels = weeks.map((week) => {
-    const first = week.days.find((d) => d.dateKey.endsWith('-01'));
-    return first ? `${Number(first.dateKey.slice(5, 7))}月` : null;
-  });
-  if (labels[0] === null && labels[1] === null) {
-    labels[0] = `${Number(weeks[0].days[0].dateKey.slice(5, 7))}月`;
-  }
-  return labels;
+  return years;
 }

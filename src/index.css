@@ -100,20 +100,3 @@ button {
   font-size: 16.8px; /* 14px 基准调大 20% */
   line-height: 1;
 }
-
-/* 热力图。格子与间距为直接给定的数值；调整时一并检查月份、星期标签的字号是否失衡。 */
-.heat-grid {
-  --heat-cell: 12px;
-  --heat-gap: 3px;
-}
-
-/* 热力图横向滚动容器：隐藏滚动条，横向滑动不冒泡为页面级手势 */
-.heat-scroll {
-  scrollbar-width: none;
-  overscroll-behavior-x: contain;
-  -webkit-overflow-scrolling: touch;
-}
-
-.heat-scroll::-webkit-scrollbar {
-  display: none;
-}

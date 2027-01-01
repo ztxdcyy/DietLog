@@ -1,6 +1,6 @@
 {
   "name": "dietlog",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "DietLog: 极简个人饮食记录 PWA",
   "main": "index.js",
   "scripts": {
